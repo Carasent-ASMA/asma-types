@@ -2,6 +2,7 @@
 TODO: Give a short introduction of your project. Let this section explain the objectives or the motivation behind this project
 
 Releases are cut by conventional-commit subjects on master (`feat:` minor, `fix:`/`chore:` patch); Jira-only subjects do not publish.
+A squash merge takes the PR title as its subject, so a PR titled `ASMA-<n> …` publishes nothing: title it `feat: ASMA-<n> …` or `fix: ASMA-<n> …` instead.
 
 **Test note**: Testing parallel AI commit generation and push with 20 workers. ⚡
 
