@@ -62,7 +62,7 @@ export const advocaNavigationRequiredFeatures: Record<AdvocaNavigationDestinatio
     candidateProfile: ['directory_AdvocaCandidatProfile'],
     chat: ['chat_ShowChat', 'chat_asyncChat'],
     documents: ['artifact_ShowDocuments'],
-    myPlan: ['advoca_ShowMyPlan'],
+    myPlan: ['shell_EnableEditorPathways', 'advoca_ShowMyPlan'],
     qnrCompleted: [],
     tiltak: ['directory_AdvocaInvormationOnTiltak'],
     workspaces: ['sideMenu_AdvocaMirrorWorkSpaces'],
