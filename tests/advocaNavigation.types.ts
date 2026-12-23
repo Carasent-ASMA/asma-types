@@ -25,7 +25,9 @@ export type TypeContract = [
     Expect<Equal<Extract<AdvocaNavigationDestinationId, 'links' | 'help' | 'logout'>, never>>,
     // The built-in defaults cover every describable id, with both languages.
     Expect<Equal<keyof typeof advocaNavigationDefaultDescriptions, AdvocaDescribablePageId>>,
-    Expect<Equal<(typeof advocaNavigationDefaultDescriptions)[AdvocaDescribablePageId], Readonly<AdvocaPageDescription>>>,
+    Expect<
+        Equal<(typeof advocaNavigationDefaultDescriptions)[AdvocaDescribablePageId], Readonly<AdvocaPageDescription>>
+    >,
     Expect<Equal<keyof AdvocaPageDescription, 'en' | 'no'>>,
     // Version stays 1 and the legacy field keeps its exact type.
     Expect<Equal<AdvocaTabBarMetadata['version'], 1>>,
