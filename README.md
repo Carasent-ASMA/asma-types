@@ -23,6 +23,14 @@ TODO: Guide users through getting your code up and running on their own system. 
   on the built `lib/`). The runtime tests rely on Node's native TypeScript type stripping, so they need
   Node 22.18+ (or 23.6+).
 
+# Ad Voca TabBar contract
+`src/interfaces/advocaNavigation.ts` (re-exported from the package root) is the shared `version: 1`
+contract for Ad Voca's configurable TabBar. On top of the destination list, Menu order and page
+descriptions, `AdvocaTabBarMetadata` carries the optional `contextOrder` and `contextDescriptions`
+for the customer's workspace contexts (artifact `contexts.id` lowercase UUIDs). Both are capped by
+`AdvocaWorkspaceContextLimit` (50); absent, `null` and `{ en, no }` description states are
+distinct, and a context id unknown to the client is ignored.
+
 # Contribute
 TODO: Explain how other users and developers can contribute to make your code better. 
 

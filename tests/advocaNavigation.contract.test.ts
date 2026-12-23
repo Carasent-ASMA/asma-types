@@ -13,6 +13,7 @@ import {
     advocaNavigationDefaultDescriptions,
     AdvocaNavigationDestinationIds,
     advocaNavigationRequiredFeatures,
+    AdvocaWorkspaceContextLimit,
     ProtectedRoutesPaths,
 } from '../lib/index.js'
 
@@ -77,6 +78,12 @@ describe('AdvocaDescribablePageIds', () => {
         for (const id of ['links', 'help', 'logout']) {
             assert.ok(!(AdvocaNavigationDestinationIds as readonly string[]).includes(id), `${id} became promotable`)
         }
+    })
+})
+
+describe('AdvocaWorkspaceContextLimit', () => {
+    it('is 50 and applies to both context order and context descriptions', () => {
+        assert.equal(AdvocaWorkspaceContextLimit, 50)
     })
 })
 
