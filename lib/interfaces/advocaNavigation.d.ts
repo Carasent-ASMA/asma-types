@@ -118,6 +118,31 @@ export type AdvocaPageDescriptions = Readonly<Partial<Record<AdvocaDescribablePa
  */
 export declare const advocaNavigationDefaultDescriptions: Readonly<Record<AdvocaDescribablePageId, Readonly<AdvocaPageDescription>>>;
 /**
+ * The maximum number of workspace contexts a customer may order or describe in
+ * {@link AdvocaTabBarMetadata}.
+ *
+ * @remarks
+ * Workspace contexts are artifact `contexts.id` UUIDs of the `WORKSPACES` context group. The limit
+ * applies to both `contextOrder` and the key count of `contextDescriptions`.
+ */
+export declare const AdvocaWorkspaceContextLimit = 50;
+/**
+ * The saved descriptions of a customer's workspace contexts, keyed by lowercase artifact
+ * `contexts.id` UUID. Each context has one of three states:
+ *
+ * - key absent: the consumer shows the built-in text from the workspace template;
+ * - `null`: the admin intentionally removed the description, so no description line is shown;
+ * - `{ en, no }`: the admin's own text, following the same stored-description rule as
+ *   {@link AdvocaPageDescription}.
+ *
+ * @remarks
+ * `null` and an absent key are different states and must never be conflated. Keys are lowercase
+ * UUIDs and there are at most {@link AdvocaWorkspaceContextLimit} of them. An empty object is a
+ * meaningful value (every context is on its template text) and is not the same as no saved
+ * descriptions at all.
+ */
+export type AdvocaWorkspaceContextDescriptions = Readonly<Record<string, AdvocaPageDescription | null>>;
+/**
  * Per-customer TabBar configuration, delivered additively on the authenticated token metadata.
  *
  * @property version - Schema version. Consumers fail closed to legacy navigation on any other value.
@@ -130,15 +155,27 @@ export declare const advocaNavigationDefaultDescriptions: Readonly<Record<Advoca
  * `destinationIds`: both are written independently.
  * @property descriptions - The saved page descriptions, see {@link AdvocaPageDescriptions}. Absent
  * when the customer has saved none, in which case every page keeps its built-in text.
+ * @property contextOrder - The saved order of the customer's workspace contexts, as lowercase
+ * artifact `contexts.id` UUIDs. It carries no duplicates and at most
+ * {@link AdvocaWorkspaceContextLimit} entries. Absent when the customer has no saved context order,
+ * in which case the consumer keeps its built-in order. An empty array is a valid saved value. Ids
+ * unknown to the client are ignored.
+ * @property contextDescriptions - The saved workspace-context descriptions, see
+ * {@link AdvocaWorkspaceContextDescriptions}. Keys are lowercase UUIDs and there are at most
+ * {@link AdvocaWorkspaceContextLimit} of them. Absent when the customer has saved none, in which
+ * case every context keeps its workspace template text.
  *
  * @remarks
- * `menuOrder` and `descriptions` are optional so a payload without them, as issued before they
- * existed or for a customer who never saved either, remains a valid `version: 1` value.
+ * `menuOrder`, `descriptions`, `contextOrder` and `contextDescriptions` are optional so a payload
+ * without them, as issued before they existed or for a customer who never saved them, remains a
+ * valid `version: 1` value.
  */
 export type AdvocaTabBarMetadata = {
     version: 1;
     destinationIds: readonly AdvocaNavigationDestinationId[] | null;
     menuOrder?: readonly AdvocaNavigationDestinationId[];
     descriptions?: AdvocaPageDescriptions;
+    contextOrder?: readonly string[];
+    contextDescriptions?: AdvocaWorkspaceContextDescriptions;
 };
 //# sourceMappingURL=advocaNavigation.d.ts.map

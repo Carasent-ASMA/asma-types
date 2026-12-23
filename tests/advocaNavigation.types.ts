@@ -11,8 +11,10 @@ import type {
     AdvocaPageDescription,
     AdvocaPageDescriptions,
     AdvocaTabBarMetadata,
+    AdvocaWorkspaceContextDescriptions,
     advocaNavigationDefaultDescriptions,
 } from '../src/index.js'
+import { AdvocaWorkspaceContextLimit } from '../src/index.js'
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 type Expect<T extends true> = T
@@ -35,6 +37,13 @@ export type TypeContract = [
     // The additions are optional, and absence (never `null`) is how "nothing saved" is expressed.
     Expect<Equal<AdvocaTabBarMetadata['menuOrder'], readonly AdvocaNavigationDestinationId[] | undefined>>,
     Expect<Equal<AdvocaTabBarMetadata['descriptions'], AdvocaPageDescriptions | undefined>>,
+    // Workspace context order and descriptions are optional as well.
+    Expect<Equal<AdvocaTabBarMetadata['contextOrder'], readonly string[] | undefined>>,
+    Expect<Equal<AdvocaTabBarMetadata['contextDescriptions'], AdvocaWorkspaceContextDescriptions | undefined>>,
+    Expect<Equal<AdvocaWorkspaceContextDescriptions, Readonly<Record<string, AdvocaPageDescription | null>>>>,
+    Expect<Equal<(typeof AdvocaWorkspaceContextLimit), 50>>,
+    Expect<Equal<null extends AdvocaWorkspaceContextDescriptions[string] ? true : false, true>>,
+    Expect<Equal<AdvocaPageDescription extends AdvocaWorkspaceContextDescriptions[string] ? true : false, true>>,
     // A description entry is `{ en, no }` or an intentional `null`; the map holds only describable ids.
     Expect<Equal<NonNullable<AdvocaPageDescriptions[AdvocaDescribablePageId]>, AdvocaPageDescription>>,
     Expect<Equal<null extends AdvocaPageDescriptions[AdvocaDescribablePageId] ? true : false, true>>,
@@ -59,6 +68,46 @@ export const fullyConfigured = {
 } satisfies AdvocaTabBarMetadata
 export const emptyDescriptions = { version: 1, destinationIds: null, descriptions: {} } satisfies AdvocaTabBarMetadata
 export const emptyMenuOrder = { version: 1, destinationIds: null, menuOrder: [] } satisfies AdvocaTabBarMetadata
+
+/** Workspace context order and descriptions, every state, an empty object and an empty order. */
+export const fullyConfiguredContexts = {
+    version: 1,
+    destinationIds: ['workspaces'],
+    contextOrder: ['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222'],
+    contextDescriptions: {
+        '11111111-1111-1111-1111-111111111111': null,
+        '22222222-2222-2222-2222-222222222222': { en: 'Own text', no: 'Egen tekst' },
+    },
+} satisfies AdvocaTabBarMetadata
+export const emptyContextDescriptions = {
+    version: 1,
+    destinationIds: null,
+    contextDescriptions: {},
+} satisfies AdvocaTabBarMetadata
+export const emptyContextOrder = { version: 1, destinationIds: null, contextOrder: [] } satisfies AdvocaTabBarMetadata
+
+export const nullContextOrder: AdvocaTabBarMetadata = {
+    version: 1,
+    destinationIds: null,
+    // @ts-expect-error SQL NULL omits the property; it is never delivered as null
+    contextOrder: null,
+}
+
+export const nullContextDescriptions: AdvocaTabBarMetadata = {
+    version: 1,
+    destinationIds: null,
+    // @ts-expect-error SQL NULL omits the property; it is never delivered as null
+    contextDescriptions: null,
+}
+
+export const malformedContextDescription: AdvocaTabBarMetadata = {
+    version: 1,
+    destinationIds: null,
+    contextDescriptions: {
+        // @ts-expect-error a description needs both en and no
+        '11111111-1111-1111-1111-111111111111': { en: 'Only English' },
+    },
+}
 
 export const versionTwo: AdvocaTabBarMetadata = {
     // @ts-expect-error the contract version stays 1
