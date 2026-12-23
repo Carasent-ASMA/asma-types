@@ -69,14 +69,116 @@ export const advocaNavigationRequiredFeatures: Record<AdvocaNavigationDestinatio
 }
 
 /**
+ * Ad Voca pages that can carry an admin-editable description: the eight promotable destinations of
+ * {@link AdvocaNavigationDestinationIds} followed by the three fixed Menu rows `links`, `help` and
+ * `logout`.
+ *
+ * @remarks
+ * `home` and `menu` are deliberately absent: they are not configurable description targets.
+ * `links`, `help` and `logout` are not promotable TabBar destinations, so they never occur in
+ * `destinationIds` or `menuOrder`, and (unlike the promotable eight) `links` is not a key of
+ * `ProtectedRoutesPaths` — its route is `shortcuts`.
+ *
+ * These ids are the only keys `AdvocaTabBarMetadata.descriptions` may carry, and the keys of
+ * {@link advocaNavigationDefaultDescriptions}.
+ *
+ * @see asma-modules/_docs/frontend/plans/2026-12-22-13-30-plan-asma-8779-advoca-tabbar-admin-configuration.md:56 — shared contract, ASMA-8779 plan v1.3 §1
+ */
+export const AdvocaDescribablePageIds = [...AdvocaNavigationDestinationIds, 'links', 'help', 'logout'] as const
+
+/** A single Ad Voca page that can carry a description. */
+export type AdvocaDescribablePageId = (typeof AdvocaDescribablePageIds)[number]
+
+/**
+ * A page description in both supported languages: `en` is English and `no` is Norwegian, the key
+ * the rest of ASMA uses for Norwegian.
+ *
+ * @remarks
+ * A stored description has exactly the `en` and `no` keys, each a non-empty string without leading
+ * or trailing whitespace of 1–100 Unicode code points. Internal newlines are allowed; text that is
+ * only whitespace is not.
+ */
+export type AdvocaPageDescription = {
+    en: string
+    no: string
+}
+
+/**
+ * The saved page descriptions of a customer. Each page has one of three states:
+ *
+ * - key absent: no admin decision, so the consumer shows the built-in text from
+ *   {@link advocaNavigationDefaultDescriptions};
+ * - `null`: the admin intentionally removed the description, so no description line is shown;
+ * - `{ en, no }`: the admin's own text.
+ *
+ * @remarks
+ * `null` and an absent key are different states and must never be conflated: dropping a `null`
+ * brings the built-in text back. An empty object is a meaningful value (every page is on its
+ * built-in text) and is not the same as no saved descriptions at all.
+ */
+export type AdvocaPageDescriptions = Readonly<Partial<Record<AdvocaDescribablePageId, AdvocaPageDescription | null>>>
+
+/**
+ * The built-in page descriptions Ad Voca shows when a customer has made no decision for a page.
+ *
+ * @remarks
+ * Copied verbatim from the `menu_*_subtitle` strings of Ad Voca's EN and NO i18n files in
+ * `asma-app-shell` (`src/modules/asma-app-advoca/src/i18n/{EN,NO}.ts`), revision `30b42bb8` of
+ * `master`; the subtitle block is byte-identical at `529fd646`. The id-to-key mapping is:
+ *
+ * | id | i18n key |
+ * |---|---|
+ * | `myPlan` | `menu_my_plan_subtitle` |
+ * | `candidateProfile` | `menu_profile_subtitle` |
+ * | `tiltak` | `menu_tiltak_subtitle` |
+ * | `documents` | `menu_documents_subtitle` |
+ * | `qnrCompleted` | `menu_submissions_subtitle` |
+ * | `workspaces` | `menu_workspaces_subtitle` |
+ * | `calendar` | `menu_calendar_subtitle` |
+ * | `chat` | `menu_chat_subtitle` |
+ * | `links` | `menu_links_subtitle` |
+ * | `help` | `menu_help_subtitle` |
+ * | `logout` | `menu_logout_subtitle` |
+ *
+ * `home` and the Change user row keep their own consumer-side strings: they are not describable.
+ */
+export const advocaNavigationDefaultDescriptions: Readonly<
+    Record<AdvocaDescribablePageId, Readonly<AdvocaPageDescription>>
+> = {
+    myPlan: { en: 'The modules in your plan', no: 'Modulene i forløpet ditt' },
+    candidateProfile: { en: 'About me, contacts, consents', no: 'Om meg, kontakter, samtykker' },
+    tiltak: { en: 'Information about your service', no: 'Informasjon om ditt tilbud' },
+    documents: { en: 'All files and documents', no: 'Alle filer og dokumenter' },
+    qnrCompleted: { en: 'All your submitted forms', no: 'Alle dine innsendte skjemaer' },
+    workspaces: { en: 'Specific workspaces and forms', no: 'Spesifikke arbeidsflater og skjemaer' },
+    calendar: { en: 'All events in your calendar', no: 'Alle hendelser i kalenderen din' },
+    chat: { en: 'Your conversations and messages', no: 'Dine samtaler og meldinger' },
+    links: { en: 'Useful and help links', no: 'Nyttige lenker og hjelpelinker' },
+    help: { en: 'Guidance and support', no: 'Veiledning og hjelp' },
+    logout: { en: 'Leave your account', no: 'Logg ut av kontoen din' },
+}
+
+/**
  * Per-customer TabBar configuration, delivered additively on the authenticated token metadata.
  *
  * @property version - Schema version. Consumers fail closed to legacy navigation on any other value.
  * @property destinationIds - The configured middle destinations in the configured order, or `null`
  * when the customer has no configuration row and the client computes promotion itself. An empty
  * array is an explicit choice of Home and Menu only.
+ * @property menuOrder - The saved order of the promotable destinations on the Menu page. Absent when
+ * the customer has no saved Menu order, in which case the consumer keeps its built-in order. An
+ * empty array is a valid saved value. It carries no duplicates and need not be consistent with
+ * `destinationIds`: both are written independently.
+ * @property descriptions - The saved page descriptions, see {@link AdvocaPageDescriptions}. Absent
+ * when the customer has saved none, in which case every page keeps its built-in text.
+ *
+ * @remarks
+ * `menuOrder` and `descriptions` are optional so a payload without them, as issued before they
+ * existed or for a customer who never saved either, remains a valid `version: 1` value.
  */
 export type AdvocaTabBarMetadata = {
     version: 1
     destinationIds: readonly AdvocaNavigationDestinationId[] | null
+    menuOrder?: readonly AdvocaNavigationDestinationId[]
+    descriptions?: AdvocaPageDescriptions
 }
