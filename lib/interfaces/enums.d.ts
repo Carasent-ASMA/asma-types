@@ -264,6 +264,7 @@ export declare const ProtectedRoutesPaths: {
     readonly tasks: 'tasks';
     readonly calendar: 'calendar';
     readonly overview: 'overview';
+    /** Ad Voca's patient view of their modular-rehabilitation plan (ASMA-8780). */
     readonly myPlan: 'my-plan';
     readonly tiltak: 'information-on-tiltak';
     readonly candidateProfile: 'candidate-profile';
