@@ -16,7 +16,12 @@ TODO: Guide users through getting your code up and running on their own system. 
 4.	API references
 
 # Build and Test
-TODO: Describe and show how to build your code and run the tests. 
+- `pnpm install --frozen-lockfile` restores the only dev dependency, TypeScript.
+- `pnpm build` type-checks `src` and emits the committed `lib/` output.
+- `pnpm test` builds, then runs the compile-time contract checks (`tests/advocaNavigation.types.ts`, through
+  `tsc -p tests/tsconfig.json`) and the runtime contract tests (`tests/*.test.ts`, Node's built-in test runner
+  on the built `lib/`). The runtime tests rely on Node's native TypeScript type stripping, so they need
+  Node 22.18+ (or 23.6+).
 
 # Contribute
 TODO: Explain how other users and developers can contribute to make your code better. 
