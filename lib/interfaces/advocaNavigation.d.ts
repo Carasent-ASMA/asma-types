@@ -9,7 +9,8 @@
  * Two TabBar slots are fixed and are therefore deliberately absent from the tuple: `home` is always
  * the first slot and `menu` is always the last. `workspaces` promotes the platform-default
  * `WORKSPACES` context group (route `qnr-module/workspaces`); extra tenant-forked context groups
- * remain non-promotable and stay reachable from the routed Menu page.
+ * remain non-promotable TabBar destinations. They are Menu page rows, so `menuOrder` and
+ * `descriptions` may also name them by {@link AdvocaContextGroupId}.
  *
  * Consumers:
  * - Ad Voca derives its TabBar candidate list from this tuple;
@@ -57,8 +58,9 @@ export declare const advocaNavigationRequiredFeatures: Record<AdvocaNavigationDe
  * `destinationIds` or `menuOrder`, and (unlike the promotable eight) `links` is not a key of
  * `ProtectedRoutesPaths` — its route is `shortcuts`.
  *
- * These ids are the only keys `AdvocaTabBarMetadata.descriptions` may carry, and the keys of
- * {@link advocaNavigationDefaultDescriptions}.
+ * These ids are the page keys `AdvocaTabBarMetadata.descriptions` may carry, and the keys of
+ * {@link advocaNavigationDefaultDescriptions}. Its other keys are context group ids, see
+ * {@link AdvocaNavigationDescriptions}.
  *
  * @see asma-modules/_docs/frontend/plans/2026-12-22-13-30-plan-asma-8779-advoca-tabbar-admin-configuration.md:56 — shared contract, ASMA-8779 plan v1.3 §1
  */
@@ -81,7 +83,7 @@ export type AdvocaPageDescription = {
 /**
  * The saved page descriptions of a customer. Each page has one of three states:
  *
- * - key absent: no admin decision, so the consumer shows the built-in text from
+ * - key absent: no admin decision, so the page's Menu row shows the built-in text from
  *   {@link advocaNavigationDefaultDescriptions};
  * - `null`: the admin intentionally removed the description, so no description line is shown;
  * - `{ en, no }`: the admin's own text.
@@ -89,9 +91,38 @@ export type AdvocaPageDescription = {
  * @remarks
  * `null` and an absent key are different states and must never be conflated: dropping a `null`
  * brings the built-in text back. An empty object is a meaningful value (every page is on its
- * built-in text) and is not the same as no saved descriptions at all.
+ * built-in text) and is not the same as no saved descriptions at all. The built-in text is for the
+ * Menu row only: a page header shows only the admin's own text, never the built-in one.
  */
 export type AdvocaPageDescriptions = Readonly<Partial<Record<AdvocaDescribablePageId, AdvocaPageDescription | null>>>;
+/**
+ * An extra context group on the Menu page: its artifact `group_context.id`, a bare lowercase UUID
+ * (8-4-4-4-12 hex digits, no braces).
+ *
+ * @remarks
+ * The platform-default `WORKSPACES` group is not one of these: it is the `workspaces` destination.
+ * Context groups are Menu rows only, never TabBar tabs, so they never occur in `destinationIds`.
+ * The type checks only the hyphenated shape; storage rejects anything but a canonical lowercase UUID.
+ * There is no foreign key: an id the consumer does not know is ignored.
+ */
+export type AdvocaContextGroupId = `${string}-${string}-${string}-${string}-${string}`;
+/**
+ * The maximum number of context group ids in `AdvocaTabBarMetadata.menuOrder`, and of context group
+ * keys in `AdvocaTabBarMetadata.descriptions`. Pages do not count against it.
+ */
+export declare const AdvocaContextGroupLimit = 50;
+/** One `menuOrder` entry: a promotable page, or an extra context group by its id. */
+export type AdvocaMenuEntryId = AdvocaNavigationDestinationId | AdvocaContextGroupId;
+/**
+ * The saved descriptions of a customer's Menu rows: the pages of {@link AdvocaPageDescriptions},
+ * plus extra context groups keyed by {@link AdvocaContextGroupId}, at most
+ * {@link AdvocaContextGroupLimit} of them.
+ *
+ * @remarks
+ * A context group key has the same three states as a page, except that it has no built-in text: an
+ * absent key and `null` both show no admin description.
+ */
+export type AdvocaNavigationDescriptions = AdvocaPageDescriptions & Readonly<Partial<Record<AdvocaContextGroupId, AdvocaPageDescription | null>>>;
 /**
  * The built-in page descriptions Ad Voca shows when a customer has made no decision for a page.
  *
@@ -130,16 +161,17 @@ export declare const AdvocaWorkspaceContextLimit = 50;
  * The saved descriptions of a customer's workspace contexts, keyed by lowercase artifact
  * `contexts.id` UUID. Each context has one of three states:
  *
- * - key absent: the consumer shows the built-in text from the workspace template;
+ * - key absent: the admin wrote nothing for this context, so no description line is shown;
  * - `null`: the admin intentionally removed the description, so no description line is shown;
  * - `{ en, no }`: the admin's own text, following the same stored-description rule as
  *   {@link AdvocaPageDescription}.
  *
  * @remarks
- * `null` and an absent key are different states and must never be conflated. Keys are lowercase
- * UUIDs and there are at most {@link AdvocaWorkspaceContextLimit} of them. An empty object is a
- * meaningful value (every context is on its template text) and is not the same as no saved
- * descriptions at all.
+ * The consumer shows only what the admin wrote: there is no built-in or template text for a
+ * context, so an absent key and `null` look the same. They are still stored as different values and
+ * must be kept apart when the map is edited. Keys are lowercase UUIDs and there are at most
+ * {@link AdvocaWorkspaceContextLimit} of them. An empty object is a meaningful value (no context has
+ * a description) and is not the same as no saved descriptions at all.
  */
 export type AdvocaWorkspaceContextDescriptions = Readonly<Record<string, AdvocaPageDescription | null>>;
 /**
@@ -149,12 +181,14 @@ export type AdvocaWorkspaceContextDescriptions = Readonly<Record<string, AdvocaP
  * @property destinationIds - The configured middle destinations in the configured order, or `null`
  * when the customer has no configuration row and the client computes promotion itself. An empty
  * array is an explicit choice of Home and Menu only.
- * @property menuOrder - The saved order of the promotable destinations on the Menu page. Absent when
- * the customer has no saved Menu order, in which case the consumer keeps its built-in order. An
+ * @property menuOrder - The saved order of the Menu page rows: promotable destinations and extra
+ * context groups ({@link AdvocaMenuEntryId}), at most {@link AdvocaContextGroupLimit} groups. Absent
+ * when the customer has no saved Menu order, in which case the consumer keeps its built-in order. An
  * empty array is a valid saved value. It carries no duplicates and need not be consistent with
- * `destinationIds`: both are written independently.
- * @property descriptions - The saved page descriptions, see {@link AdvocaPageDescriptions}. Absent
- * when the customer has saved none, in which case every page keeps its built-in text.
+ * `destinationIds`: both are written independently. Ids unknown to the client are ignored.
+ * @property descriptions - The saved Menu row descriptions, see
+ * {@link AdvocaNavigationDescriptions}. Absent when the customer has saved none, in which case every
+ * page's Menu row keeps its built-in text and no context group has a description.
  * @property contextOrder - The saved order of the customer's workspace contexts, as lowercase
  * artifact `contexts.id` UUIDs. It carries no duplicates and at most
  * {@link AdvocaWorkspaceContextLimit} entries. Absent when the customer has no saved context order,
@@ -162,8 +196,8 @@ export type AdvocaWorkspaceContextDescriptions = Readonly<Record<string, AdvocaP
  * unknown to the client are ignored.
  * @property contextDescriptions - The saved workspace-context descriptions, see
  * {@link AdvocaWorkspaceContextDescriptions}. Keys are lowercase UUIDs and there are at most
- * {@link AdvocaWorkspaceContextLimit} of them. Absent when the customer has saved none, in which
- * case every context keeps its workspace template text.
+ * {@link AdvocaWorkspaceContextLimit} of them. Absent when the customer has saved none; a context
+ * then has no description, as there is no template text.
  *
  * @remarks
  * `menuOrder`, `descriptions`, `contextOrder` and `contextDescriptions` are optional so a payload
@@ -173,8 +207,8 @@ export type AdvocaWorkspaceContextDescriptions = Readonly<Record<string, AdvocaP
 export type AdvocaTabBarMetadata = {
     version: 1;
     destinationIds: readonly AdvocaNavigationDestinationId[] | null;
-    menuOrder?: readonly AdvocaNavigationDestinationId[];
-    descriptions?: AdvocaPageDescriptions;
+    menuOrder?: readonly AdvocaMenuEntryId[];
+    descriptions?: AdvocaNavigationDescriptions;
     contextOrder?: readonly string[];
     contextDescriptions?: AdvocaWorkspaceContextDescriptions;
 };

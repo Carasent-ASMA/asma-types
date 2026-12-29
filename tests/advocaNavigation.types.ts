@@ -6,7 +6,10 @@
  * error, so a loosened type cannot pass unnoticed.
  */
 import type {
+    AdvocaContextGroupId,
     AdvocaDescribablePageId,
+    AdvocaMenuEntryId,
+    AdvocaNavigationDescriptions,
     AdvocaNavigationDestinationId,
     AdvocaPageDescription,
     AdvocaPageDescriptions,
@@ -14,7 +17,7 @@ import type {
     AdvocaWorkspaceContextDescriptions,
     advocaNavigationDefaultDescriptions,
 } from '../src/index.js'
-import { AdvocaWorkspaceContextLimit } from '../src/index.js'
+import { AdvocaContextGroupLimit, AdvocaWorkspaceContextLimit } from '../src/index.js'
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 type Expect<T extends true> = T
@@ -35,8 +38,16 @@ export type TypeContract = [
     Expect<Equal<AdvocaTabBarMetadata['version'], 1>>,
     Expect<Equal<AdvocaTabBarMetadata['destinationIds'], readonly AdvocaNavigationDestinationId[] | null>>,
     // The additions are optional, and absence (never `null`) is how "nothing saved" is expressed.
-    Expect<Equal<AdvocaTabBarMetadata['menuOrder'], readonly AdvocaNavigationDestinationId[] | undefined>>,
-    Expect<Equal<AdvocaTabBarMetadata['descriptions'], AdvocaPageDescriptions | undefined>>,
+    Expect<Equal<AdvocaTabBarMetadata['menuOrder'], readonly AdvocaMenuEntryId[] | undefined>>,
+    Expect<Equal<AdvocaTabBarMetadata['descriptions'], AdvocaNavigationDescriptions | undefined>>,
+    // ASMA-9749: menuOrder and descriptions also name extra context groups by their uuid (as stored since ASMA-9869).
+    Expect<Equal<AdvocaMenuEntryId, AdvocaNavigationDestinationId | AdvocaContextGroupId>>,
+    Expect<Equal<AdvocaContextGroupId, `${string}-${string}-${string}-${string}-${string}`>>,
+    Expect<Equal<(typeof AdvocaContextGroupLimit), 50>>,
+    Expect<Equal<AdvocaNavigationDescriptions[AdvocaContextGroupId], AdvocaPageDescription | null | undefined>>,
+    Expect<Equal<AdvocaNavigationDescriptions['chat'], AdvocaPageDescription | null | undefined>>,
+    // Destinations stay pages only: a context group is never a tab.
+    Expect<Equal<Extract<AdvocaTabBarMetadata['destinationIds'], readonly AdvocaContextGroupId[]>, never>>,
     // Workspace context order and descriptions are optional as well.
     Expect<Equal<AdvocaTabBarMetadata['contextOrder'], readonly string[] | undefined>>,
     Expect<Equal<AdvocaTabBarMetadata['contextDescriptions'], AdvocaWorkspaceContextDescriptions | undefined>>,
@@ -68,6 +79,49 @@ export const fullyConfigured = {
 } satisfies AdvocaTabBarMetadata
 export const emptyDescriptions = { version: 1, destinationIds: null, descriptions: {} } satisfies AdvocaTabBarMetadata
 export const emptyMenuOrder = { version: 1, destinationIds: null, menuOrder: [] } satisfies AdvocaTabBarMetadata
+
+/** Extra context groups in the Menu order and descriptions, next to pages (ASMA-9869 storage, ASMA-9749 contract). */
+export const contextGroupsInMenu = {
+    version: 1,
+    destinationIds: ['chat'],
+    menuOrder: ['chat', '0000000a-0000-4000-8000-000000000001', 'workspaces'],
+    descriptions: {
+        chat: { en: 'Own text', no: 'Egen tekst' },
+        '0000000a-0000-4000-8000-000000000001': { en: 'Group', no: 'Gruppe' },
+        '0000000a-0000-4000-8000-000000000002': null,
+    },
+} satisfies AdvocaTabBarMetadata
+
+export const groupInDestinations: AdvocaTabBarMetadata = {
+    version: 1,
+    // @ts-expect-error a context group is a Menu row, never a TabBar destination
+    destinationIds: ['0000000a-0000-4000-8000-000000000001'],
+}
+
+export const unknownWordInMenuOrder: AdvocaTabBarMetadata = {
+    version: 1,
+    destinationIds: null,
+    // @ts-expect-error a bare word is neither a page nor a context group id
+    menuOrder: ['settings'],
+}
+
+export const unknownWordInDescriptions: AdvocaTabBarMetadata = {
+    version: 1,
+    destinationIds: null,
+    descriptions: {
+        // @ts-expect-error a bare word is neither a describable page nor a context group id
+        settings: { en: 'Own text', no: 'Egen tekst' },
+    },
+}
+
+export const malformedGroupDescription: AdvocaTabBarMetadata = {
+    version: 1,
+    destinationIds: null,
+    descriptions: {
+        // @ts-expect-error a group description needs both en and no
+        '0000000a-0000-4000-8000-000000000001': { en: 'Only English' },
+    },
+}
 
 /** Workspace context order and descriptions, every state, an empty object and an empty order. */
 export const fullyConfiguredContexts = {

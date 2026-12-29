@@ -13,6 +13,7 @@ import {
     advocaNavigationDefaultDescriptions,
     AdvocaNavigationDestinationIds,
     advocaNavigationRequiredFeatures,
+    AdvocaContextGroupLimit,
     AdvocaWorkspaceContextLimit,
     ProtectedRoutesPaths,
 } from '../lib/index.js'
@@ -84,6 +85,12 @@ describe('AdvocaDescribablePageIds', () => {
 describe('AdvocaWorkspaceContextLimit', () => {
     it('is 50 and applies to both context order and context descriptions', () => {
         assert.equal(AdvocaWorkspaceContextLimit, 50)
+    })
+})
+
+describe('AdvocaContextGroupLimit', () => {
+    it('is 50, the storage cap on context group ids in menu_order and descriptions (ASMA-9749)', () => {
+        assert.equal(AdvocaContextGroupLimit, 50)
     })
 })
 
